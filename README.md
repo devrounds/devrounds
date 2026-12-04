@@ -2,7 +2,7 @@
 
 One local CLI that does a "round" of checks on any repo or dev machine and gives a single verdict on whether a project is ready to run.
 
-> Early development (v0.3). `round`, `check`, `env`, `map`, `scan` and `story` work today. `flow` is planned.
+> Early development (v0.3). `round`, `check`, `env`, `map`, `scan`, `story` and `flow` work today.
 
 ## Install
 
@@ -27,6 +27,7 @@ Or download a binary for Linux, macOS or Windows from the [Releases page](https:
     devrounds map [path]   # what is listening on which port
     devrounds scan [path]  # takeover report for an unfamiliar repo
     devrounds story [path] # work log from git history
+    devrounds flow         # learn and save repeated command workflows
 
 Example:
 
@@ -79,6 +80,13 @@ The exit code is 1 when anything fails and 0 otherwise, so it works in CI.
 - Grouped by area (the top-level folder most changed files are in) or by day (`--by day`), printed as text, Markdown or a short standup (`--format text|markdown|standup`); `--json` supported
 - Fixed grouping rules only, no AI. Read-only: it just runs git log
 
+`flow`
+- Opt-in. `devrounds flow init bash|zsh|powershell` prints a small hook for your shell profile; devrounds never edits your profile, and removing the hook stops recording
+- Records each command text, folder, project, exit code and duration in a local SQLite file, kept for 90 days, and nothing is sent anywhere. Secrets are removed before anything is stored (values after flags like `--password`, `KEY=value` assignments, authorization headers, passwords in URLs, well-known token formats and long token-like words). Commands that start with a space and `devrounds flow` commands are never recorded
+- `flow suggest` lists sequences of 2 to 5 successful commands that you repeated at least 3 times in a project. `flow save <name> --from <#>` saves one as an editable YAML file in your user config folder after you confirm. `flow list`, `flow show` and `flow delete` manage the saved workflows
+- `flow run <name>` shows the folder and the steps and asks before it runs anything; `--dry-run` runs nothing. Destructive or risky steps (such as rm, Remove-Item, git reset --hard, force pushes, DROP TABLE, sudo) need you to type the workflow name at an interactive terminal, and `--yes` never skips that. It stops at the first failing step and exits with the exit code of that step
+- `flow status`, `flow on`, `flow off` and `flow forget` show, pause, resume and delete what is recorded
+
 ## Rules
 
 - Never prints secret values. Names and file locations only.
@@ -95,12 +103,14 @@ The exit code is 1 when anything fails and 0 otherwise, so it works in CI.
 - `story` puts each commit in the folder where most of its files changed, so release and version-bump commits can land in an unexpected area. Commit subjects are shown as written, so read the log before sharing it.
 - The Docker Compose check has only been tested against a stand-in docker command, not a real Docker install. A service that exits on purpose, such as a migration job, shows as not running.
 - `map` matches a container to a project by its Compose project name, which defaults to the folder name, so a project started with a custom project name is not recognized as the project itself.
+- `flow` redaction is pattern based, so a secret in an unusual form can still be stored. Start a command with a space to keep it out of the history, and run `flow forget` to delete everything. The Bash hook does not record how long a command took, and Windows PowerShell 5.1 can replace characters outside ASCII in recorded commands.
 - Secret detection is by file name only, so a secret inside an ordinarily named file is not found.
 - Process names and folders for system services and other users' processes may be hidden (shown as `-`), especially on Windows and macOS.
 
 ## License
 
 MIT
+
 
 
 
